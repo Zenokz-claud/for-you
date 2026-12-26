@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),img=new Image(),btn=$('button'),hint=$('span')
 let W,H,w,h,start,ax=0,ay=0,az=0,drag
 function size(){
- W=innerWidth;H=innerHeight;w=Math.min(W*.9,H*.51,600);h=w*4/3
+ W=innerWidth;H=innerHeight;w=Math.min(W*.9,H*.48,600);h=w*4/3
  let d=Math.min(devicePixelRatio,2.5)
  c.width=W*d;c.height=H*d;c.style.width=W+'px';c.style.height=H+'px';g.setTransform(d,0,0,d,W*d/2,H*d/2)
 }
@@ -14,23 +14,47 @@ function clampPan(){
  dx=Math.max(-w*(zoom-1)/2,Math.min(w*(zoom-1)/2,dx))
  dy=Math.max(-h*(zoom-1)/2,Math.min(h*(zoom-1)/2,dy))
 }
-c.onpointerdown=e=>{drag=e;moved=0;c.setPointerCapture(e.pointerId)}
+let state='locked',snapTime,round=0
+const guide=$('#guide'),fill=$('#fill'),direction=$('#direction')
+const clamp=n=>Math.max(-1.25,Math.min(1.25,n))
+function turn(x,y){
+ if(state!=='playing')return
+ ax=clamp(ax+y);ay=clamp(ay+x)
+ const distance=Math.hypot(ax,ay)
+ const horizontal=Math.abs(ay)>Math.abs(ax)
+ const arrow=horizontal?(ay>0?'← Влево':'Вправо →'):(ax>0?'↑ Вверх':'↓ Вниз')
+ direction.textContent=arrow+'　·　'+(distance<.42?'Почти получилось!':'Поверни слова')
+ fill.style.width=(100*Math.max(.04,1-distance/1.85))+'%'
+ if(distance<=.14){
+  state='aligning';snapTime=performance.now()
+  guide.hidden=hint.hidden=true
+ }
+}
+c.onpointerdown=e=>{
+ if(drag||!e.isPrimary)return
+ drag=e;moved=0;c.setPointerCapture(e.pointerId)
+}
 c.onpointermove=e=>{
- if(!drag)return
+ if(!drag||drag.pointerId!==e.pointerId)return
  const x=e.clientX-drag.clientX,y=e.clientY-drag.clientY
  moved+=Math.hypot(x,y);drag=e
- if(btn.hidden){ax+=y*.009;ay+=x*.009;az+=x*.005}
- else if(zoom>1){dx+=x;dy+=y;clampPan();frame(performance.now())}
+ if(state==='playing')turn(x*2.35/w,y*2.35/w)
+ else if(state==='done'&&zoom>1){dx+=x;dy+=y;clampPan();frame(performance.now())}
 }
-c.onpointercancel=()=>drag=null
+c.onpointercancel=c.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)drag=null}
 c.onpointerup=e=>{
- if(drag&&!btn.hidden&&moved<8){
+ if(!drag||drag.pointerId!==e.pointerId)return
+ if(state==='done'&&moved<8){
  zoom=zoom===1?6:1
  dx=(W/2-e.clientX)*(zoom-1);dy=(H/2-e.clientY)*(zoom-1)
  clampPan();frame(performance.now())
  }
  drag=null
 }
+addEventListener('keydown',e=>{
+ const delta={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowDown:[0,.1],ArrowUp:[0,-.1]}[e.key]
+ if(delta&&state==='playing'){e.preventDefault();turn(...delta)}
+})
 const N=20,M=120,points=[],atlas=document.createElement('canvas'),tw=108,th=24
 img.onload=()=>{
  const a=document.createElement('canvas');a.width=N*10;a.height=M
@@ -63,24 +87,32 @@ const title=$('header')
 function replay(){
  title.classList.remove('finale')
  title.textContent='Для тебя ♡'
- zoom=1;dx=dy=0;hint.textContent="Проведи пальцем, чтобы вращать";start=performance.now();ax=ay=az=0;btn.hidden=true;hint.hidden=false;requestAnimationFrame(frame)}
+ zoom=1;dx=dy=0;drag=null
+ hint.textContent='Веди пальцем или мышью по стрелке'
+ start=performance.now();ax=round%2?-.68:.68;ay=round%3?1:-1;round++
+ state='playing';btn.hidden=true;hint.hidden=guide.hidden=false
+ turn(0,0);requestAnimationFrame(frame)
+}
 btn.onclick=replay
 function frame(now){
- let t=(now-start)/1000,f=smooth((t-5)/3.6)
+ const t=(now-start)/1000
+ const f=state==='done'?1:state==='aligning'?smooth((now-snapTime)/850):0
+ const distance=Math.hypot(ax,ay)
+ const progress=mix(.88*(1-smooth(distance/1.45)),1,f)
  g.clearRect(-W/2,-H/2,W,H)
  g.fillStyle='#ffbbdf'
  for(let [x,y,a] of stars){g.globalAlpha=.4+.3*Math.sin(a+t);g.fillRect(x*W,y*H,1+a/5,1+a/5)}
- let A=.88*Math.sin(t*1.35)+ax,B=t*1.02+ay,C=t*.62+az
+ let A=ax*(1-f),B=ay*(1-f),C=.65*B-.45*A
  let ca=Math.cos(A),sa=Math.sin(A),cb=Math.cos(B),sb=Math.sin(B),cc=Math.cos(C),sc=Math.sin(C)
  if(f<1){
  g.textAlign='center';g.textBaseline='middle';g.font='600 32px Arial'
- let extra=smooth((t-3.8)/3)
+ let extra=smooth((progress-.12)/.65)
  for(let [i,o] of points.entries()){
  let main=i%25===0
  if(!main&&!extra)continue
  let y=o.y*ca-o.z*sa,z=o.y*sa+o.z*ca,x=o.x*cb+z*sb
  z=z*cb-o.x*sb
- let s=1/(1.32-z),q=smooth((t-5-o.u*.8)/2.8)
+ let s=1/(1.32-z),q=progress-.32*o.u*progress*(1-progress)
  let X=mix((x*cc-y*sc)*s,o.X,q)*w,Y=mix((y*cc+x*sc)*s*w,o.Y*h,q)
  g.save();g.translate(X,Y);g.rotate(.26*Math.sin(C+o.u*6)*(1-q))
  const dw=mix((main?.14:.064)*s*w,w/N,q),dh=mix((main?.031:.014)*s*w,h/M,q)
@@ -99,7 +131,7 @@ function frame(now){
  }
  g.restore()
  }}
- hint.hidden=t>5&&f<1
+
  if(f<1)requestAnimationFrame(frame)
  else{
  g.globalAlpha=1;g.save();g.beginPath();g.rect(-w/2,-h/2,w,h);g.clip()
@@ -107,6 +139,7 @@ function frame(now){
  g.drawImage(atlas,dx-w*zoom/2,dy-h*zoom/2,w*zoom,h*zoom)
  g.restore()
  if(btn.hidden){
+  state='done';hint.hidden=false;drag=null
   title.textContent='Я тя люблю'
   title.classList.add('finale')
  }

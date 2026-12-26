@@ -1,0 +1,23 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Для тебя ♡</title>
+<style>
+body{margin:0;background:radial-gradient(ellipse at center,#210b20,#060410 70%);color:#ffdceb;font:14px system-ui;overflow:hidden}
+canvas{display:block;touch-action:none;cursor:grab}header,footer{position:fixed;left:0;width:100%;text-align:center;pointer-events:none}
+header{top:6%;font:italic 30px Georgia}footer{bottom:5%;letter-spacing:1px;color:#edb3d2}button{background:#ff99ce12;border:1px solid #ffbadd66;border-radius:28px;color:inherit;padding:12px 23px;font:inherit;pointer-events:auto;cursor:pointer}
+footer span:not([hidden]){display:block;font-size:12px;letter-spacing:0;margin-bottom:8px}footer{bottom:2%}header.finale{top:8%;transform:translateY(-50%);font-size:min(10vw,6.5vh,52px);color:#ffe0ef;text-shadow:0 0 18px #ff5daa99;animation:reveal 1.25s ease-out both}
+@keyframes reveal{from{opacity:0;transform:translateY(-20%) scale(.91)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){header.finale{animation:none}}
+</style>
+<canvas aria-label="Вращающаяся спираль из слов I love you складывается в портрет"></canvas><header hidden aria-live="polite">Для тебя ♡</header><footer hidden><span>Проведи пальцем, чтобы вращать</span><button hidden>↻　Ещё раз</button></footer>
+
+<style>
+form{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 40%,#40102d77,transparent 55%)}
+h1{font:italic 42px Georgia;margin:15px 0}
+i{font:64px Georgia;color:#ff93c5;text-shadow:0 0 25px #ff3595}
+p{color:#ecc1d7;margin:0 0 30px}
+input,form button{box-sizing:border-box;width:min(78vw,310px);border-radius:28px;height:52px;font:16px system-ui;text-align:center}
+input{background:#ffffff09;color:white;border:1px solid #ffc2de55;outline-color:pink}
+form button{margin-top:12px;background:#ffb5d7;color:#310c23;font-weight:600}
+output{height:22px;margin-top:14px}
+footer span:not([hidden]){display:block;font-size:12px;letter-spacing:0;margin-bottom:8px}footer{bottom:2%}</style>
+<form><i>♡</i><h1>Для тебя</h1><p>место где мы начали встречаться</p><input type=password required placeholder="Пароль" aria-label="Пароль" autocomplete=off><button>Открыть</button><output role=status></output></form>
+<script src="love.js?v=3"></script></html>
